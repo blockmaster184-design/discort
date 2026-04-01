@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <title>Haqiqiy Video Chat</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; background: #2c3e50; color: white; }
+        .video-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+        video { width: 300px; border-radius: 10px; background: black; }
+        .controls { background: #34495e; padding: 20px; border-radius: 10px; margin-top: 20px; }
+        input { padding: 10px; border-radius: 5px; border: none; }
+        button { padding: 10px 20px; border-radius: 5px; border: none; cursor: pointer; background: #27ae60; color: white; }
+    </style>
+</head>
+<body>
+
+    <h2>Video Muloqot (Peer-to-Peer)</h2>
+
+    <div class="controls">
+        <p>Sizning ID: <b id="my-id">Yuklanmoqda...</b></p>
+        <input type="text" id="peer-id" placeholder="Hamkor ID-sini kiriting">
+        <button id="call-btn">Qo'ng'iroq qilish</button>
+    </div>
+
+    <div class="video-grid">
+        <div><p>Siz</p><video id="local-video" autoplay muted></video></div>
+        <div><p>Hamkor</p><video id="remote-video" autoplay></video></div>
+    </div>
+
+    <script>
+        const peer = new Peer(); // PeerJS serveriga ulanish
+        const localVideo = document.getElementById('local-video');
+        const remoteVideo = document.getElementById('remote-video');
+        let localStream;
+
+        // 1. Kamerani yoqish
+        navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(stream => {
+            localStream = stream;
+            localVideo.srcObject = stream;
+        });
+
+        // 2. ID-ni ko'rsatish
+        peer.on('open', id => {
+            document.getElementById('my-id').innerText = id;
+        });
+
+        // 3. Qo'ng'iroqni qabul qilish
+        peer.on('call', call => {
+            call.answer(localStream);
+            call.on('stream', userVideoStream => {
+                remoteVideo.srcObject = userVideoStream;
+            });
+        });
+
+        // 4. Qo'ng'iroq qilish
+        document.getElementById('call-btn').addEventListener('click', () => {
+            const remoteId = document.getElementById('peer-id').value;
+            const call = peer.call(remoteId, localStream);
+            call.on('stream', userVideoStream => {
+                remoteVideo.srcObject = userVideoStream;
+            });
+        });
+    </script>
+</body>
+</html>
